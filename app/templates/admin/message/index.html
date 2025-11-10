@@ -1,0 +1,105 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Messages{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <div class="row justify-content-center mt-1">
+        <div class="col-md-6 col-sm-12">
+            <div class="card rounded-0">
+                <div class="card-header">
+                    <a href="{{ url_for('conversation.index') }}" class="btn btn-light btn-sm float-start">Back</a>
+                    <h5 class="text-center">Messages</h5>
+                </div>
+                <div class="card-body p-1" style="overflow-y: scroll; height:500px;" id="messageBox">
+                    {% for message in messages %}
+                        {% if current_user.id==message.created_by %}
+                        <div class="card border-0 w-75 ms-auto">
+                            <div class="card-body">
+                                <p class="small text-end text-muted">
+                                    <i class="bi bi-person me-1"></i>
+                                    {{ message.sent_by }} -
+                                    <span id="time_{{ loop.index }}"></span>
+                                </p>
+                                <p class="card-text text-end">
+                                    <span style="padding: 3px 4px; background-color: #0009; color:#fff; width: fit-content; border-radius: 8px 0px 8px 8px;">
+                                        {{ message.message }}
+                                    </span>
+                                    <p class=" w-100 text-end p-0 m-0">
+                                        {% if message.attachement_url %}
+                                            <a href="{{ url_for('static',filename=message.attachement_url) }}" download class="text-decoration-none text-dark"><i class="bi bi-paperclip fs-5 p-0 m-0"></i>attachment</a>
+                                        {% endif %}
+                                    </p>
+
+                                </p>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="card border-0 w-75">
+                            <div class="card-body">
+                                <p class="small text-muted">
+                                    <i class="bi bi-person me-1"></i>
+                                    sagar services - 
+                                    <span id="time_{{ loop.index }}"></span>
+                                </p>
+                                <p class="card-text">
+                                    <span style="padding: 3px 4px; background-color: #0002; width: fit-content; border-radius: 0px 8px 8px 8px; ">
+                                        {{ message.message }}
+                                    </span>
+                                    <p class=" w-100 p-0 m-0">
+                                        {% if message.attachement_url %}
+                                            <a href="{{ url_for('static',filename=message.attachement_url) }}" download class="text-decoration-none text-dark"><i class="bi bi-paperclip fs-5 p-0 m-0"></i>attachment</a>
+                                        {% endif %}
+                                    </p>
+                                </p>
+                            </div>
+                        </div>
+
+                        
+                        {% endif %}
+                        <script>
+                            var time=getFormattedTime("{{ message.created_at }}")
+                            $("#time_{{ loop.index }}").text(time);
+                        </script>
+                    {% endfor %}
+                </div>
+                <div class="card-footer">
+                    <form method="POST" action="{{ url_for('message.add',conversation_id=conversation.id) }}" enctype="multipart/form-data"  id="adminForm">
+                        {{ form.csrf_token }}
+                        <div class="row">
+                            <div class="col-10 p-0 m-0">
+                                {{ form.message(class="form-control form-control-sm") }}
+                            </div>
+                            <div class="col-1 p-0 m-0">
+                                <label for="profile_photo_url">
+                                    <i class="bi bi-paperclip fs-5 p-0 m-0 btn btn-outline-dark border-0"></i>
+                                  </label>
+                                {{ form.attachement_url(class="d-none", accept="jpg|jpeg|png|webp|gif|docs|pdf|xlxs", id="profile_photo_url") }}
+                            </div>
+                            <div class="col-1 p-0 m-0">
+                                <button type="submit" class="btn btn-dark btn-sm float-end"><i class="bi bi-send"></i></button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $('#messageBox').scrollTop($('#messageBox')[0].scrollHeight);
+
+        window.editRecord = function (id) {
+            window.location.href= "/admin/messages/update/" + id;
+        };
+
+        window.deactivateRecord = function (id) {
+            window.location.href= "/admin/messages/status/" + id;
+        };
+    });
+</script>
+
+{% endblock %}

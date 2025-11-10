@@ -1,0 +1,221 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}All Orders List{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <h3 class="text-center my-3">Orders</h3>
+
+    <div class="row">
+        <div class="col text-end">
+            <a href="{{url_for('order.add')}}" class="btn btn-outline-dark btn-sm my-2">NEW</a>
+        </div>
+    </div>
+
+    <table id="adminDataTable" class="table table-bordered" style="width:100%">
+        <thead>
+            <tr>
+                <th># id</th>
+                <th>product</th>
+                <th>User id</th>
+                <th>User's Name</th>
+                <th>User's Email</th>
+                <th>Mobile No.</th>
+                <th>Quantity</th>
+                <th>Final Amount</th>
+                <th>Payment Method</th>
+                <th>Payment Status</th>
+                <th>Shipping Address</th>
+                <th>Area Pincode</th>
+                <th>Ordered At</th>
+                <th>Order Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    $(document).ready(function () {
+        var table = $('#adminDataTable').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "ajax": {
+                "url": "{{url_for('order.get_order_data')}}",
+                "type": "GET"
+            },
+            "columns": [
+                { "data": "id" },
+                { "data": "product_name"},
+                { "data": "user_id" },
+                { "data": "fullname" },
+                { 
+                    "data": null,
+                    "render":function(data,type,row){
+                        return `<a href="mailto:${row.email}" class="text-dark text-decoration-none"><i class="bi bi-envelope-at"></i> ${row.email}</a>`
+                    }
+                },
+                { 
+                    "data": null,
+                    "render":function(data,type,row){
+                        return `<a href="tel:${row.mobile}" class="text-dark text-decoration-none"><i class="bi bi-telephone-outbound"></i> ${row.mobile}</a>`
+                    } 
+                    
+                },
+                { "data": "quantity"},
+                { "data": "price"},
+                { "data": "payment_method_name"},
+                {
+                    "data": "payment_statuses",
+                    "render": function(data, type, row) {
+                        var dropdown = $('<div>').addClass('dropdown');
+                        var dropdownToggle = $('<a>').addClass('btn btn-outline-dark btn-sm dropdown-toggle toggleStatusButtons')
+                                                    .attr({
+                                                        'href': '#',
+                                                        'id':'payment_status_'+row.id,
+                                                        'role': 'button',
+                                                        'data-bs-toggle': 'dropdown',
+                                                        'aria-expanded': 'false'
+                                                    }).text(row.payment_status_name);
+                        var dropdownMenu = $('<ul>').addClass('dropdown-menu');
+                        $.each(data, function(index, status) {
+                            dropdownMenu.append($('<li>').append($('<a>').addClass('dropdown-item toggleStatusButtons').attr('onclick', "updateStatuses(" + row.id + ", '" + status + "', 'payment')").text(status)));
+                        });
+                        dropdown.append(dropdownToggle);
+                        dropdown.append(dropdownMenu);
+                        return dropdown.prop('outerHTML');
+                    }
+                },
+                { "data": "shipping_address"},
+                { "data": "area_pincode"},
+                { 
+                    "data": null,
+                    "render": function (data, type, row) {
+                        return getFormattedDateTime(row.created_at);
+                    }
+                    
+                },
+                {
+                    "data": "order_statuses",
+                    "render": function(data, type, row) {
+                        var dropdown = $('<div>').addClass('dropdown');
+                        var dropdownToggle = $('<a>').addClass('btn btn-outline-dark btn-sm dropdown-toggle toggleStatusButtons')
+                                                    .attr({
+                                                        'href': '#',
+                                                        'id':'order_status_'+row.id,
+                                                        'role': 'button',
+                                                        'data-bs-toggle': 'dropdown',
+                                                        'aria-expanded': 'false'
+                                                    }).text(row.order_status_name);
+                        var dropdownMenu = $('<ul>').addClass('dropdown-menu');
+                        $.each(data, function(index, status) {
+                            dropdownMenu.append($('<li>').append($('<a>').addClass('dropdown-item toggleStatusButtons').attr('onclick', "updateStatuses(" + row.id + ", '" + status + "', 'order')").text(status)));
+                        });
+                        dropdown.append(dropdownToggle);
+                        dropdown.append(dropdownMenu);
+                        return dropdown.prop('outerHTML');
+                    }
+                },
+                {
+                    "data": null,
+                    "render": function (data, type, row) {
+                        return '<button class="btn btn-outline-success btn-sm me-1" data-bs-placement="bottom" title="View" data-bs-custom-class="custom-tooltip" onclick="viewRecord(' + row.id + ')"><i class="bi bi-file-text"></i></button>' +
+                        '<button class="btn btn-outline-dark btn-sm me-1" data-toggle="tooltip"  data-bs-placement="bottom" title="Edit" data-bs-custom-class="custom-tooltip" onclick="editRecord(' + row.id + ')"><i class="bi bi-pencil"></i></button>' +
+                        '<button id="disable_btn_'+row.id+'" class="btn  btn-sm me-1 border-'+(row.is_active ? 'danger' : 'success')+'" data-toggle="tooltip"  data-bs-placement="bottom"'+ (row.is_active ? 'title="Deactivate"' : 'title="Activate"')+' onclick="deactivateRecord(' + row.id+','+row.is_active+')" >' + (row.is_active ? '<i class="bi bi-eye-slash-fill text-danger"></i>' : '<i class="bi bi-eye-fill text-success"></i>') + '</button>';
+                    }
+                }
+            ]
+        });
+
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
+        const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+        
+        window.editRecord = function (id) {
+            window.location.href= "/admin/orders/update/" + id;
+        };
+        
+        window.viewRecord = function (id) {
+            window.location.href= "/admin/orders/details/" + id;
+        };
+
+        window.deactivateRecord = function (id, is_active) {
+            const title = is_active ? "Deactivate Order" : "Activate Order";
+            const icon = is_active ? "warning" : "success";
+            const confirmButtonColor = is_active ? "#d7504D" : "#5FA052";
+            const cancelButtonColor = is_active ? "#5FA052" : "#d7504D";
+
+            Swal.fire({
+                title: "Are you sure?",
+                text: title,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonText: is_active ? "Deactivate" : "Activate",
+                confirmButtonColor:'#808080',
+                cancelButtonColor:'#273746',
+                customClass: {
+                    confirmButton: 'btn btn-sm rounded-0',
+                    cancelButton: 'btn btn-sm rounded-0'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url:"{{url_for('order.status',id=0)}}".replace('0',id),
+                        method:"GET",
+                        complete:res=>{
+                            responseData=res.responseJSON
+                            if (responseData.status === 'success') {
+                                if(responseData.data){
+                                    toastr.success(responseData.message);
+                                }
+                                else{
+                                    toastr.error(responseData.message);
+                                }
+                                $("#disable_btn_"+id).replaceWith(
+                                    '<button id="disable_btn_'+id+'" class="btn  btn-sm me-1 border-'
+                                    +(responseData.data ? 'danger' : 'success')
+                                    +'" data-toggle="tooltip"  data-bs-placement="bottom"'
+                                    + (responseData.data ? 'title="Deactivate"' : 'title="Activate"')
+                                    +' onclick="deactivateRecord(' + id+','+responseData.data+')" >' 
+                                    + (responseData.data ? '<i class="bi bi-eye-slash-fill text-danger"></i>' : '<i class="bi bi-eye-fill text-success"></i>') 
+                                    + '</button>')
+                            }
+                            else{
+                                toastr.error(responseData.message);
+                            }
+                        }
+                    });
+                }
+            });
+        };
+
+        window.updateStatuses= function(id,status,type){
+            $.ajax({
+                url:`/admin/orders/statuses/${type}/${status}/`+id,
+                method:"GET",
+                complete:res=>{
+                    responseData=res.responseJSON
+                    if (responseData.status === 'success') {
+                        toastr.success(responseData.message);
+                        if(type==='payment'){
+                            $("#payment_status_"+id).text(responseData.data)
+                        }
+                        else{
+                            $("#order_status_"+id).text(responseData.data)
+                            if(responseData.key==6){
+                                $("#payment_status_"+id).text("PAID")
+                            }
+                        }
+                    }
+                    else{
+                        toastr.error(responseData.message);
+                    }
+                }
+            });
+        }
+    });
+</script>
+
+
+{% endblock %}

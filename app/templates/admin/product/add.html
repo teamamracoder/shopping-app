@@ -1,0 +1,198 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Add New Product{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h3 class="text-center my-3">Add Product</h3>
+
+
+    <div class="border p-5 border-1 shadow shadow-lg">
+        <form method="POST" action="{{ url_for('product.add') }}" enctype="multipart/form-data"  id="adminForm">
+            {{ form.csrf_token }}
+            <div class="row">
+
+
+                <div class="row p-3">
+                    <div class="col-6">
+                        {{ form.category_id.label(class="form-label") }}
+                        {{ form.category_id(class="form-control form-control") }}
+                    </div>
+                    <div class="col-6">
+                        {{ form.product_name.label(class="form-label") }}
+                        {{ form.product_name(class="form-control form-control", placeholder="Enter Product Name") }}
+                    </div>
+                </div>
+
+                <div class="row p-3">
+                    <div class="col-6">
+                        {{ form.brand.label(class="form-label") }}
+                        {{ form.brand(class="form-control form-control", placeholder="Enter Brand Name") }}
+                    </div>
+                    <div class="col-6">
+                        {{ form.model.label(class="form-label") }}
+                        {{ form.model(class="form-control form-control", placeholder="Enter Model Name") }}
+                    </div>
+                </div>
+
+                <div class="row p-3">
+                    <div class="col-4">
+                        {{ form.price.label(class="form-label") }}
+                        {{ form.price(class="form-control form-control", placeholder="Enter Price") }}
+                    </div>
+                    <div class="col-4">
+                        {{ form.discount.label(class="form-label") }}
+                        {{ form.discount(class="form-control form-control", placeholder="Enter Discount") }}
+                    </div>
+                    <div class="col-4">
+                        {{ form.stock.label(class="form-label") }}
+                        {{ form.stock(class="form-control form-control", placeholder="Enter Stock") }}
+                    </div>
+                </div>
+
+                <div class="row p-3">
+                    
+                    <div class="col-6">
+                        {{ form.available_area_pincodes.label(class="form-label") }}
+                        {{ form.available_area_pincodes(class="form-control form-control", placeholder="Enter Available Area Pincode") }}
+                    </div>  
+                    <div class="col-6">
+                        {{ form.hidden_tag() }}
+                        {{ form.product_img_urls.label(class="form-label") }}
+                        {{ form.product_img_urls(class="form-control form-control multi with-preview max-10 maxsize-40960 accept-gif|jpg|png|jpeg|webp") }}
+                    </div>
+                </div>
+
+                <div class="row p-3">
+                    <div class="col-12">
+                        {{ form.payment_methods.label(class="form-label") }}
+                        {{ form.payment_methods(class="form-control form-control-sm", multiple="multiple") }}
+                    </div>
+                   
+                </div>
+
+                <div class="row p-3">
+                    <div class="col-12">
+                        {{ form.sort_description.label(class="form-label") }}
+                        {{ form.sort_description(class="form-control form-control", placeholder="Enter Short Description") }}
+                    </div>
+                    <div class="col-12">
+                        {{ form.specifications.label(class="form-label") }}
+                        {{ form.specifications(class="form-control form-control", id="default-editor") }}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col my-3">
+                        <input type="submit" class="btn btn-dark btn-sm" value="Submit" />
+                        <a href="{{ url_for('product.index') }}" class="btn btn-outline-dark btn-sm">Back</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+<script type="text/javascript">
+    tinymce.init({
+        selector: 'textarea#default-editor',
+        height: 300,
+        theme: 'modern',
+        plugins: [
+          'advlist autolink lists link charmap print preview hr anchor',
+          'searchreplace wordcount visualblocks visualchars code fullscreen',
+          'insertdatetime nonbreaking save table contextmenu directionality',
+          'emoticons template paste textcolor colorpicker textpattern'
+        ],
+        toolbar1: 'undo redo | styleselect | bold italic | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link',
+        toolbar2: 'print preview media | forecolor backcolor emoticons'
+    });
+    </script>
+<script>
+    $(document).ready(function () {
+        $('#adminForm').validate({
+            rules: {
+                product_name: {
+                    required: true,
+                    minlength: 1,
+                    maxlength: 200
+                },
+                brand: {
+                    required: true,
+                    minlength: 1,
+                    maxlength: 50
+                },
+                model: {
+                    required: true,
+                    minlength: 1,
+                    maxlength: 50,
+                },
+                price: {
+                    required: true,
+                    number:true,
+                    
+                },
+                discount: {
+                    required: true,
+                    number:true,
+                },
+                stock: {
+                    required: true,
+                    digits:true,
+                    min:3,
+                },
+                specifications: {
+                    required: true,
+                    minlength: 10
+                },
+                sort_description:{
+                    required: true,
+                    minlength: 10
+                }
+            },
+            messages: {
+                product_name: {
+                    required: "Please enter product name",
+                    minlength: "Name must be at least 1 characters long",
+                    maxlength: "Name must not exceed 200 characters"
+                },
+                brand: {
+                    required: "Please enter brand",
+                    minlength: "Name must be at least 1 characters long",
+                    maxlength: "Name must not exceed 50 characters"
+                },
+                model: {
+                    required: "Please enter model",
+                    minlength: "Name must be at least 1 characters long",
+                    maxlength: "Name must not exceed 50 characters"
+                },
+                price: {
+                    required: "Please enter price",
+                    number: "Invalid Price",
+                },
+                stock: {
+                    required: "Please enter stock quantity",
+                    digits: "Stock must be in digits",
+                    min: "Please provide stock more than 3"
+                },
+                discount: {
+                    required: "Please enter stock quantity",
+                    number: "Invalid Discount",
+                },
+                specifications: {
+                    required: "Please enter Specifications",
+                    minlength: "Specifications must be at least 10 characters long",
+                },
+                sort_description: {
+                    required: "Please enter sort description",
+                    minlength: "Sort description must be at least 10 characters long",
+                }
+            },
+            submitHandler: function (form) {
+                form.submit();
+            }
+        });
+    });
+</script>
+
+{% endblock %}

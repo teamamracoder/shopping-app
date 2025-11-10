@@ -1,0 +1,773 @@
+{% extends 'customer/base.html' %}
+
+{% block title %}{{product.product_name}}{% endblock %}
+
+{% block content %}
+
+<!-- ************* Review star ********************** -->
+<style>
+  .rating {
+    unicode-bidi: bidi-override;
+    direction: rtl;
+    text-align: center;
+  }
+
+  .rating > input {
+    display: none;
+  }
+
+  .rating > label {
+    display: inline-block;
+    padding: 5px;
+    font-size: 30px;
+    color: #ddd; /* Empty star color */
+    cursor: pointer;
+  }
+
+  .rating > label:hover,
+  .rating > label:hover ~ label,
+  .rating > input:checked ~ label {
+    color: #ffd700; /* Filled star color */
+  }
+</style>
+<!-- *********************************************** -->
+
+
+
+<div class="container-fluid">
+  <div class="container-fluid single-product">
+    <nav style="--bs-breadcrumb-divider: '/'" aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('home.index') }}" class="text-decoration-none"><i class="bi bi-house"></i></a>
+        </li>
+        <li class="breadcrumb-item ">
+          <a href="{{ url_for('product.products_page') }}" class="text-decoration-none">Products</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Products Details</li>
+      </ol>
+    </nav>
+    <div class="row">
+      <div class="col-sm-12 col-md-6 col-lg-5">
+        <div id="cursor" ></div>
+        <div class="details-img-container" style="height: 400px;object-fit: contain;">
+          <img
+            src="{{ url_for('static',filename=product.product_img_urls[0]) }}"
+            width="100%"
+            id="ProductImg"
+            alt=""
+            style="height: 100%;width: fit-content;"
+          />
+        </div>
+
+        <div class="small-img-row">
+          
+          {% for img in product.product_img_urls %}
+          {% if loop.index <= 4 %}
+            <div class="small-img-col">
+              <img
+                src="{{ url_for('static',filename=img) }}"
+                class="small-img"
+                alt=""
+                style="height: 70px;width: 70px;object-fit: contain;"
+              />
+            </div>
+          {% endif %}
+          {% endfor %}
+
+        </div>
+        <div class="booking-btn d-flex justify-content-evenly my-2">
+          {% if cart %}
+            <a type="button" id="cart_button_{{product.id}}" href="/cart/" class="btn btn-blue" style="width: 45%">View Cart</a>
+          {% else %}
+            <button type="button" id="cart_button_{{product.id}}" onclick='addToCart("{{ product.id }}")'  class="btn btn-blue" style="width: 45%">Add to Cart</button>
+          {% endif %}
+          <a type="button" href="{{ url_for('checkout.checkout_page',product_id=product.id) }}" class="btn btn-outline-blue" style="width: 45%">Buy Now</a>
+        </div>
+      </div>
+      <div class="col-sm-12 col-md-6 col-lg-7">
+        <div class="row">
+          <div class="col-12">
+            <div class="row align-items-start">
+              <div class="">
+
+                <h3>{{product.product_name}}</h3>
+                <h6><a class="text-primary" href="">By {{product.brand}}</a></h6>
+              </div>
+              <div class="gy-0">
+                <p class="text-success">₹{{product.price - product.discount}}<br/>
+                <span class="">Save ₹{{product.discount}} <strike style="font-size: 12px;">MSRP ₹{{product.price}}</strike></span></p>
+              </div>
+              {% if product.stock < 1 %}
+                <p class="text-danger">Out Of Stock</p>
+                {% else %}
+                <p class="text-success">In Stock</p>
+              {% endif %}
+              
+              <div class="ms-0">
+                <span style="font-size: 12px">Reviews</span><br />
+                  <div id="rating" class="rating rating text-warning d-flex flex-row justify-content-start flex-row-reverse"></div>
+              </div>
+
+              <div>
+                <h6>Product Model: {{product.model}}</h6>
+                <div class="">
+                  <span>Check Availability:</span>
+                  <input
+                    class="form-control-sm "
+                    type="text"
+                    value=""
+                    placeholder="Pin"
+                    id="pincode"
+                  />
+                  <span onclick="checkAvailability()" style="margin-left: -40px;"><i class="bi bi-search" style="cursor: pointer;"></i></span>
+                  <p class="" id="show-availability"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col"></div>
+              <div class="col"></div>
+            </div>
+          </div>
+          <div class="col-12">
+            <h3>Product Details<i class="bi bi-cpu"></i></h3>
+            <p>
+              {{product.sort_description}}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- revice section -->
+    <div class="container-fluid mt-4">
+      <div class="row">
+        <div class="col">
+          <div class="bg-light">
+            <ul
+              class="nav d-flex nav-tabs mb-4"
+              id="tablist-header"
+              role="tablist"
+            >
+              <li class="nav-item" role="presentation">
+                <a
+                  class="nav-link active text-dark"
+                  data-bs-toggle="tab"
+                  href="#tab-pane-1"
+                  >Description</a
+                >
+              </li>
+              <li class="nav-item" role="presentation">
+                <a
+                  class="nav-link text-dark"
+                  data-bs-toggle="tab"
+                  href="#tab-pane-2"
+                  >Reviews</a
+                >
+              </li>
+              <li class="nav-item" role="presentation">
+                <a
+                  class="nav-link text-dark"
+                  data-bs-toggle="tab"
+                  href="#tab-pane-3"
+                  >QnA's</a
+                >
+              </li>
+            </ul>
+            <div class="tab-content">
+              <div class="tab-pane fade show active" id="tab-pane-1">
+                <h4 class="mb-3">Short Description</h4>
+                <p>{{product.sort_description}}</p>
+                <h4 class="mb-3">Description</h4>
+                <p>{{product.specifications|safe}}</p>
+              </div>
+              <div class="tab-pane fade" id="tab-pane-2">
+                <div class="row">
+                  {% if logged_in_user.id %}
+                  <div class="col-md-6">
+                    <h4 class="mb-4">Leave a review</h4>
+                    <small
+                      >Your email address will not be published. Required fields
+                      are marked <span class="text-danger fs-5">*</span></small
+                    >
+                    <div
+                      class="border border-1 shadow p-3 mb-5 bg-body rounded"
+                    >
+                      <form
+                        method="POST"
+                        action="{{ url_for('product_review.product_review_create', product_id=product.id) }}"
+                        enctype="multipart/form-data"
+                        id="reviewForm"
+                      >
+                        {{ reviewForm.csrf_token }}
+                        <div class="row">
+                          <div class="col-12">
+                            {{ reviewForm.product_id(class="form-control
+                            form-control-sm", value=product.id, hidden="hidden")
+                            }}
+                          </div>
+                          <div class="col-12">
+                            <input
+                              type="text"
+                              name="review_title"
+                              class="form-control form-control-sm"
+                              placeholder="Title"
+                            />
+                          </div>
+                          <div class="col-12">
+                            <textarea
+                              name="description"
+                              class="form-control form-control-sm"
+                              placeholder="Message..."
+                            ></textarea>
+                          </div>
+                          <div class="row">
+                            <div class="col-6">
+                              <div class="rating" id="ratingStars">
+                                <input
+                                  type="radio"
+                                  id="star5"
+                                  name="rating"
+                                  value="5"
+                                /><label for="star5"
+                                  ><i class="bi bi-star-fill"></i
+                                ></label>
+                                <input
+                                  type="radio"
+                                  id="star4"
+                                  name="rating"
+                                  value="4"
+                                /><label for="star4"
+                                  ><i class="bi bi-star-fill"></i
+                                ></label>
+                                <input
+                                  type="radio"
+                                  id="star3"
+                                  name="rating"
+                                  value="3"
+                                /><label for="star3"
+                                  ><i class="bi bi-star-fill"></i
+                                ></label>
+                                <input
+                                  type="radio"
+                                  id="star2"
+                                  name="rating"
+                                  value="2"
+                                /><label for="star2"
+                                  ><i class="bi bi-star-fill"></i
+                                ></label>
+                                <input
+                                  type="radio"
+                                  id="star1"
+                                  name="rating"
+                                  value="1"
+                                /><label for="star1"
+                                  ><i class="bi bi-star-fill"></i
+                                ></label>
+                              </div>
+                            </div>
+                            <div class="col-6">
+                              <input
+                                type="file"
+                                name="product_review_img_urls"
+                                class="form-control form-control-sm multi with-preview"
+                                accept="image/*"
+                              />
+                            </div>
+                          </div>
+                          <div class="col-12 my-2">
+                            <input
+                              type="submit"
+                              class="btn btn-dark btn-sm"
+                              value="Submit"
+                            />
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                  {% endif %}
+                  <div class="col-md-6 p-3 mb-5 bg-body">
+                    {% for review in product_reviews %} {% if loop.index <= 3 %}
+                    <div>
+                      <div class="media mb-4 row">
+                        <div class="col-4">
+                          <img
+                            src="{{ review.product_review_img_urls[0] }}"
+                            alt="Image"
+                            class="img-fluid me-3 mt-1"
+                            style="width: 45px"
+                          />
+                        </div>
+                        <div class="col-6">
+                          {% for name in users_id %}
+                              <h6>{{ name.first_name }}</h6>
+                          {% endfor %}
+
+                        </div>
+                        <div class="media-body">
+                          <div class="ms-0">
+                            <div class="rating text-warning d-flex flex-row justify-content-start flex-row-reverse">
+                              {% set integer_part = review.rating | int %} {%
+                              for _ in range(integer_part) %}
+                              <span class="bi bi-star-fill"></span>
+                              {% endfor %} {% for _ in range(5-integer_part) %}
+                              <span class="bi bi-star"></span>
+                              {% endfor %}
+                            </div>
+                          </div>
+                          <p>{{ review.description }}</p>
+                        </div>
+                      </div>
+                    </div>
+                    {% endif %} {% endfor %}
+                  </div>
+                </div>
+              </div>
+              <div class="tab-pane fade" id="tab-pane-3">
+                <div class="row">
+                  {% if logged_in_user.id %}
+                  <div class="col-md-6">
+                    <h5 class="mb-3">Ask your doubts..?</h5>
+                    <form
+                      method="POST"
+                      action="{{ url_for('product_qna.product_qna_create',product_id=product.id) }}"
+                      id="qnaForm"
+                    >
+                      {{ qnaForm.csrf_token }}
+                      <span onclick="sendQna('{{product.id}}')"></span>
+                      <div class="row">
+                        <div class="col-12">
+                          {{ qnaForm.product_id(class="form-control
+                          form-control-sm", value=product.id, hidden="hidden")
+                          }}
+                        </div>
+                        <div class="col-12">
+                          <textarea
+                            name="question"
+                            class="form-control form-control-sm"
+                            placeholder="Message..."
+                          ></textarea>
+                        </div>
+                        <div class="col-12 my-2">
+                          <input
+                            type="submit"
+                            class="btn btn-dark btn-sm"
+                            value="Submit"
+                          />
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                  {% endif %}
+                  <div class="col-md-6">
+                    <ul class="list-group list-group-flush">
+                      {% for qna in product_qnas %} {% if loop.index <= 3 %}
+                      <li class="list-group-item px-0">
+                        <strong class="text-dark">Questions:</strong> {{
+                        qna.question }}
+                      </li>
+                      <li class="list-group-item px-0">
+                        <strong class="text-dark">Answer:</strong> {{ qna.answer
+                        }}
+                      </li>
+                      {% endif %} {% endfor %}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <div class="tab-pane fade" id="tab-pane-3">
+                <div class="row">
+                  <div class="col-md-6">
+                    <h4 class="mb-4">1 review for "Product Name"</h4>
+                    <div class="media mb-4">
+                      <img
+                        src="img/user.jpg"
+                        alt="Image"
+                        class="img-fluid me-3 mt-1"
+                        style="width: 45px"
+                      />
+                      <div class="media-body">
+                        <h6>
+                          John Doe<small> - <i>01 Jan 2045</i></small>
+                        </h6>
+                        <div class="text-primary mb-2">
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star-half-alt"></i>
+                          <i class="far fa-star"></i>
+                        </div>
+                        <p>
+                          Diam amet duo labore stet elitr ea clita ipsum, tempor
+                          labore accusam ipsum et no at. Kasd diam tempor rebum
+                          magna dolores sed sed eirmod ipsum.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <h4 class="mb-4">Leave a review</h4>
+                    <small
+                      >Your email address will not be published. Required fields
+                      are marked *</small
+                    >
+                    <div class="d-flex my-3">
+                      <p class="mb-0 me-2">Your Rating * :</p>
+                      <div class="text-primary">
+                        <i class="far fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <i class="far fa-star"></i>
+                      </div>
+                    </div>
+                    <form>
+                      <div class="form-group">
+                        <label for="message">Your Review *</label>
+                        <textarea
+                          id="message"
+                          cols="30"
+                          rows="5"
+                          class="form-control"
+                        ></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label for="name">Your Name *</label>
+                        <input type="text" class="form-control" id="name" />
+                      </div>
+                      <div class="form-group">
+                        <label for="email">Your Email *</label>
+                        <input type="email" class="form-control" id="email" />
+                      </div>
+                      <div class="form-group mb-0">
+                        <input
+                          type="submit"
+                          value="Leave Your Review"
+                          class="btn btn-primary px-3"
+                        />
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    </div>
+    <!-- revice section end-->
+  </div>
+</div>
+
+
+<script>
+  var pincodes = '{{product.available_area_pincodes}}'
+
+  pinCodesString = pincodes.replace(/&#39;/g, "'");
+  pinCodesString = pinCodesString.replace(/'/g, '"'); 
+  var pinCodesArray = JSON.parse(pinCodesString);
+
+function checkAvailability(){
+  let pincode = document.getElementById('pincode').value;
+  let get_availability = document.getElementById('show-availability');
+  
+  // Flag to indicate if the pin code is found
+  let found = false;
+
+  for(var i = 0; i < pinCodesArray.length; i++){
+    if(pinCodesArray[i] === pincode){
+      found = true;
+      break; // No need to continue searching once found
+    }
+  }
+
+  if (found) {
+    get_availability.textContent = "Available..!";
+    get_availability.style.color="green"
+  } else {
+    get_availability.textContent = "Not Available..!";
+    get_availability.style.color="red"
+  }
+}
+
+
+function setStarRating(rating) {
+  var ratingContainer = document.getElementById("rating");
+  ratingContainer.innerHTML = ""; // Clear previous content
+
+  // Calculate full stars
+  var fullStars = Math.floor(rating);
+  for (var i = 0; i < fullStars; i++) {
+    var star = document.createElement("i");
+    star.className = "bi bi-star-fill";
+    ratingContainer.appendChild(star);
+  }
+
+  // Calculate half star, if applicable
+  var halfStar = rating - fullStars;
+  if (halfStar >= 0.5) {
+    var halfStarElement = document.createElement("i");
+    halfStarElement.className = "bi bi-star-half";
+    ratingContainer.appendChild(halfStarElement);
+    fullStars++; // Increment fullStars to ensure the correct number of empty stars are appended
+  }
+
+  // Calculate empty stars
+  var emptyStars = 5 - fullStars;
+  for (var j = 0; j < emptyStars; j++) {
+    var emptyStar = document.createElement("i");
+    emptyStar.className = "bi bi-star";
+    ratingContainer.appendChild(emptyStar);
+  }
+}
+
+var rating=0
+var count=0
+"{% for review in product_reviews %}"
+  rating += parseFloat("{{review.rating}}") 
+  count ++
+"{% endfor %}"
+setStarRating((rating/count).toFixed(2));
+
+
+$(document).ready(function () {
+    window.addToCart = function(product_id){
+            $.ajax({
+                url: "{{ url_for('cart.add',product_id=0) }}".replace('0',product_id),
+                type: "GET",
+                complete:res=> {
+                    responseData=res.responseJSON
+                    console.log(responseData)
+                    if (responseData.status == 'success') {
+                            if(responseData.data){
+                               $("#cartBtnTooltip").text(responseData.cart_count)
+                                toastr.success(responseData.message);
+                                $("#cart_button_"+product_id).replaceWith(`<a type="button" href="/cart" id="cart_button_{{product.id}}"  class="btn btn-blue" style="width: 45%">View Cart</a>`)
+                                
+                            }
+                            else{
+                                toastr.error(responseData.message);
+                                $("#cart_button_"+product_id).text("Add To Cart")
+                               
+                            }
+                        }
+                        else{
+                            toastr.error(responseData.message);
+                            
+                        }
+                    },
+                error: function (xhr, status, error) {
+                    toastr.error('Error fetching wishlist details:', error);
+                }
+            });
+        }
+
+    window.addToWishlist = function(product_id){
+        $.ajax({
+            url: "{{ url_for('wishlist.add',product_id=0) }}".replace('0',product_id),
+            type: "GET",
+            complete:res=> {
+                responseData=res.responseJSON
+                    if (responseData.status === 'success') {
+                        if(responseData.data){
+                            toastr.success(responseData.message);
+                        }
+                    }
+                    else{
+                        toastr.error(responseData.message);
+                    }
+            },
+            error: function (xhr, status, error) {
+                toastr.error('Error fetching wishlist details:', error);
+            }
+        });
+    }
+
+    window.checkout = function(product_id){
+      console.log(product_id)
+    }
+})
+
+
+</script>
+
+
+<script>
+  // *********************** for review *******************************
+  $(document).ready(function () {
+    $("#reviewForm").submit(function (event) {
+      // Prevent the default form submission
+      event.preventDefault();
+
+      // Serialize the form data
+      var formData = new FormData($(this)[0]);
+
+      // Send an AJAX request
+      $.ajax({
+        type: "POST",
+        url: $(this).attr("action"), // Endpoint URL from the form action attribute
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function (response) {
+          // Handle success response
+          console.log("Form submitted successfully");
+          console.log(response);
+          // Reset form fields
+          $("#reviewForm")[0].reset();
+          // Show toast message
+          showToast("Form submitted successfully", "success");
+        },
+        error: function (xhr, status, error) {
+          // Handle errors if any
+          console.error("Error occurred while submitting form:", error);
+          // Show toast message for error
+          showToast("Error occurred while submitting form", "error");
+        },
+      });
+    });
+  });
+ 
+
+  // *********************** for qna *******************************
+  $(document).ready(function () {
+    $("#qnaForm").submit(function (event) {
+      // Prevent the default form submission
+      event.preventDefault();
+
+      // Serialize the form data
+      var formData = new FormData($(this)[0]);
+
+      // Send an AJAX request
+      $.ajax({
+        type: "POST",
+        url: $(this).attr("action"), // Endpoint URL from the form action attribute
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function (response) {
+          // Handle success response
+          console.log("Form submitted successfully");
+          console.log(response);
+          // Reset form fields
+          $("#qnaForm")[0].reset();
+          // Show toast message
+          showToast("Form submitted successfully", "success");
+        },
+        error: function (xhr, status, error) {
+          // Handle errors if any
+          console.error("Error occurred while submitting form:", error);
+          // Show toast message for error
+          showToast("Error occurred while submitting form", "error");
+        },
+      });
+    });
+  });
+ 
+
+
+  // ************** toster *****************
+  function showToast(message, type) {
+    // Show toast message using Bootstrap's toast component
+    var toastClass =
+      type === "success" ? "bg-success text-white" : "bg-danger text-white";
+    var toast = $(
+      '<div class="toast ' +
+        toastClass +
+        '" role="alert" aria-live="assertive" aria-atomic="true">\n' +
+        '  <div class="toast-header">\n' +
+        '    <strong class="me-auto">Message</strong>\n' +
+        '    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>\n' +
+        "  </div>\n" +
+        '  <div class="toast-body">\n' +
+        message +
+        "  </div>\n" +
+        "</div>"
+    );
+
+    // Append the toast to the body and show it
+    $(".toast-container").append(toast);
+    var bsToast = new bootstrap.Toast(toast[0]);
+    bsToast.show();
+
+    // Remove the toast after it's hidden
+    toast.on("hidden.bs.toast", function () {
+      $(this).remove();
+    });
+  }
+</script>
+<!-- ***************** for giving rating ******************* -->
+<script>
+  $(document).ready(function () {
+    $(".rating input").on("change", function () {
+      var rating = parseInt($(this).val()); // Get the selected rating
+      $(".rating label").removeClass("fas").addClass("far"); // Reset all stars to empty
+      $(".rating input:checked")
+        .prevAll("label")
+        .removeClass("far")
+        .addClass("fas"); // Fill stars for selected rating and preceding ratings
+    });
+  });
+</script>
+
+
+<!-- ******************* form validations ********************* -->
+<script>
+  $(document).ready(function(){
+      $('#qnaForm').validate({
+          rules: {
+              question: {
+                  required: true,
+                  minlength: 10,
+                  maxlength: 100
+              },
+          },
+          messages: {
+              question: {
+                  required: "Asks your query..?",
+                  minlength: "Input must be minimum 10 characters",
+                  maxlength: "Input must be maximum 100 characters"
+              },
+          },
+          submitHandler: function (form) {
+              form.submit();
+          }
+      });
+  });
+  // review
+  $(document).ready(function(){
+      $('#reviewForm').validate({
+          rules: {
+              title: {
+                  required: true,
+                  minlength: 10,
+                  maxlength: 50
+              },
+              description: {
+                  required: true,
+                  minlength: 10,
+                  maxlength: 100
+              },
+          },
+          messages: {
+              title: {
+                  required: "Your feedback... ",
+                  minlength: "Input must be minimum 10 characters",
+                  maxlength: "Input must be maximum 50 characters"
+              },
+              description: {
+                  required: "Leave a Message...!",
+                  minlength: "Input must be minimum 10 characters",
+                  maxlength: "Input must be within 100 char..."
+              },
+          },
+          submitHandler: function (form) {
+              form.submit();
+          }
+      });
+  });
+</script>
+
+{% endblock %}
